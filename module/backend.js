@@ -8,6 +8,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { readJson, writeJson, writeFile } = require("./safe-file");
+const { abrirLegenda } = require("./legenda");
 
 // Pastas do usuário: no Linux seguem o idioma do sistema (~/Imagens, ~/Músicas...) pelo user-dirs.dirs.
 // Se a pasta em inglês já existe (sistema em inglês ou dados de antes), continua nela.
@@ -96,6 +97,13 @@ exports.activate = (ctx) => {
     return out;
   });
   ctx.handle("media", (file) => media(file));
+  ctx.handle("captions-dialog", async () => {
+    const list = await ctx.host.openDialog({ title: "Importar legenda", properties: ["openFile"], filters: [{ name: "Legendas", extensions: ["srt", "vtt"] }] });
+    if (!list || !list[0]) return null;
+    const captions = abrirLegenda(list[0]);
+    if (!captions.length) throw new Error("Não há legendas neste arquivo");
+    return captions;
+  });
 
   // ---------------------------------------------------------------- Mídia do Hub (Hub 1.7.0+; no Hub antigo, ctx.host.library não existe)
   const lib = ctx.host.library || null;
@@ -113,8 +121,11 @@ exports.activate = (ctx) => {
   ctx.host.on("open-file", async (f) => {
     try {
       const m = await fromLibrary(f);
+      // o Transcrição deixa a legenda ao lado do vídeo, com o mesmo nome
+      let captions = null;
+      if (f.from === "transcricao") { try { captions = abrirLegenda(m.path.replace(/\.[^.\\/]+$/, "") + ".srt"); } catch (e) { ctx.log("legenda", e); } }
       await ensureUi();
-      ctx.emit("open-file", { ...m, from: f.fromName });
+      ctx.emit("open-file", { ...m, from: f.fromName, captions });
     } catch (e) { ctx.log("abrir arquivo", e); }
   });
   ctx.handle("locate-dialog", async (name) => {

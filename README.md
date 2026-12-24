@@ -8,6 +8,7 @@ Editor de vídeo completo, módulo da [Central](https://github.com/Ruiso-Outside
 - **Clipes** de vídeo, áudio, imagem, texto (títulos e legendas) e cor sólida
 - **Por clipe**: velocidade (0,25× a 4×), volume até 200%, sem som, separar o áudio, posição, escala, rotação, opacidade, encaixe, brilho, contraste, saturação, matiz, desfoque, preto e branco, sépia
 - **Entrada e saída** (transições): esmaecer, deslizar, aproximar, afastar e cortina; no áudio, o volume sobe e desce
+- **Legenda pronta**: importa `.srt` e `.vtt` (menu Inserir) numa faixa só delas; do Transcrição, o vídeo já chega legendado
 - **Prévia em tempo real** com vários vídeos sincronizados e áudio mixado
 - **Exportação** MP4 (H.264 + AAC) ou WebM (VP9 + Opus), em 100%, 75%, 66% ou 50%, gravada direto no disco
 - **Formatos de projeto**: 16:9, 9:16 (Reels/TikTok/Shorts), 1:1, 4:5, 4K; 24 a 60 quadros por segundo
