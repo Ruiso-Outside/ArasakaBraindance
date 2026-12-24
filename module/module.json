@@ -1,12 +1,12 @@
 {
   "id": "video",
-  "name": "Película",
+  "name": "Vídeo",
   "version": "0.0.0",
   "description": "Editor de vídeo completo: linha do tempo com várias faixas, cortes, textos, efeitos, transições e exportação MP4.",
   "main": "backend.js",
   "ui": "web/index.html",
   "icon": "icons/video.png",
-  "accent": "#ff9c9c",
+  "accent": "#2a2fff",
   "minHub": "1.4.0",
   "opens": ["video", "audio", "image"],
   "reservedKeys": [
@@ -19,7 +19,7 @@
       "name": "project_info",
       "title": "Ver o projeto",
       "readOnly": true,
-      "description": "Mostra o projeto aberto na Película: resolução, duração, mídias importadas e os clipes de cada faixa (com ids, início, fim e tempo de origem).",
+      "description": "Mostra o projeto aberto no Vídeo: resolução, duração, mídias importadas e os clipes de cada faixa (com ids, início, fim e tempo de origem).",
       "input": {
         "type": "object",
         "properties": {}
@@ -319,7 +319,7 @@
     {
       "name": "undo",
       "title": "Desfazer",
-      "description": "Desfaz a última alteração na Película.",
+      "description": "Desfaz a última alteração no Vídeo.",
       "input": {
         "type": "object",
         "properties": {}

@@ -1,4 +1,4 @@
-# Película
+# Vídeo
 
 > Antes chamado **Piphin Vídeo**. Os arquivos, pastas e dados continuam com o nome antigo.
 
@@ -12,12 +12,12 @@ Editor de vídeo completo, módulo da [Central](https://github.com/Ruiso-Outside
 - **Exportação** MP4 (H.264 + AAC) ou WebM (VP9 + Opus), em 100%, 75%, 66% ou 50%, gravada direto no disco
 - **Formatos de projeto**: 16:9, 9:16 (Reels/TikTok/Shorts), 1:1, 4:5, 4K; 24 a 60 quadros por segundo
 - **Projeto** salvo em `.pvid`, com as mídias por caminho (e "Localizar" para arquivos movidos)
-- **IA**: com o Oráculo, a IA importa mídias, corta, divide, apaga, edita clipes, escreve textos, muda o formato e exporta
+- **IA**: com a IA local, a IA importa mídias, corta, divide, apaga, edita clipes, escreve textos, muda o formato e exporta
 
 ## Mídia do Hub
 Com a Central 1.7.0 ou mais novo:
-- **Usar da Mídia** (botão ao lado de Importar): músicas baixadas na Serenata, sons e efeitos do Maestro, prints e gravações do Instante e imagens do Ateliê.
-- **Abrir na Película** em qualquer módulo (ou na tela Mídia do Hub): o arquivo entra no projeto; num projeto vazio, já vai para a linha do tempo.
+- **Usar da Mídia** (botão ao lado de Importar): músicas baixadas no Músicas, sons e efeitos do Estúdio, prints e gravações da Captura e imagens do Imagens.
+- **Abrir no Vídeo** em qualquer módulo (ou na tela Mídia do Hub): o arquivo entra no projeto; num projeto vazio, já vai para a linha do tempo.
 - **Créditos**: músicas Creative Commons pedem crédito; ao exportar, aparece o texto pronto para colar na descrição do vídeo. Música cuja licença não permite vídeos pede confirmação.
 - Os vídeos exportados aparecem na Mídia.
 
