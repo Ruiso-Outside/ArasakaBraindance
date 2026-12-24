@@ -266,6 +266,24 @@
       return c;
     });
   }
+  // legendas numa faixa só delas. Com um clipe, os tempos são os do vídeo dele (cortes e velocidade contam); sem clipe, os da linha do tempo.
+  function addCaptions(list, clip) {
+    const from = clip ? clip.start : 0, to = clip ? PV.clipEnd(clip) : Infinity;
+    const at = (t) => (clip ? clip.start + (t - clip.in) / (clip.speed || 1) : t);
+    const fit = list.map((x) => ({ start: Math.max(from, at(x.s)), end: Math.min(to, at(x.e)), t: x.t })).filter((x) => x.end - x.start > 0.05);
+    if (!fit.length) return 0;
+    PV.edit("Importar legenda", () => {
+      const top = PV.videoTracks().at(-1), tr = top && !PV.clipsOn(top.id).length ? top : PV.ops.addTrack("video");
+      S.selected.clear();
+      for (const x of fit) {
+        const c = { id: PV.uid("c"), track: tr.id, type: "text", media: null, start: x.start, in: 0, out: x.end - x.start, ...PV.defaults("text"), y: 0.38 };
+        c.text.content = x.t; c.text.size = 0.05;
+        S.project.clips.push(c); S.selected.add(c.id); // escolhidas: dá para mover ou apagar todas de uma vez
+      }
+    });
+    PV.toast(fit.length === 1 ? "1 legenda na linha do tempo" : `${fit.length} legendas na linha do tempo`, "ok");
+    return fit.length;
+  }
   const CMD = {
     "new-project": () => projectDialog(true), "project-settings": () => projectDialog(false),
     "open-project": guard(async () => { if (!(await leaveOk())) return; const r = await call("open-project-dialog"); if (r) loadProject(r); }),
@@ -288,6 +306,7 @@
     snap: () => { S.snap = !S.snap; renderHeader(); PV.toast(S.snap ? "Ímã ligado" : "Ímã desligado", "info"); },
     "add-vtrack": () => PV.edit("Nova faixa de vídeo", () => PV.ops.addTrack("video")), "add-atrack": () => PV.edit("Nova faixa de áudio", () => PV.ops.addTrack("audio")),
     "add-text": () => addText(),
+    captions: guard(async () => { const list = await call("captions-dialog"); if (list) addCaptions(list, sel().length === 1 && sel()[0].type === "video" ? sel()[0] : null); }),
     "add-color": () => PV.edit("Cor sólida", () => { const tr = PV.videoTracks()[0]; const c = { id: PV.uid("c"), track: tr.id, type: "color", media: null, start: S.time, in: 0, out: 3, ...PV.defaults("color") }; PV.ops.makeRoom(c); S.project.clips.push(c); S.selected.clear(); S.selected.add(c.id); }),
     "tl-zoom-in": () => PV.timeline.setZoom(S.pxPerSec * 1.4), "tl-zoom-out": () => PV.timeline.setZoom(S.pxPerSec / 1.4), "tl-fit": () => PV.timeline.fit(),
     "reset-transform": () => { const c = sel()[0]; if (c) PV.edit("Posição padrão", () => Object.assign(c, { x: 0, y: 0, scale: 1, rotation: 0, opacity: 1 })); },
@@ -306,7 +325,7 @@
     ["Editar", [["undo", "undo-2", "Desfazer", "Ctrl+Z"], ["redo", "redo-2", "Refazer", "Ctrl+Shift+Z"], "-", ["split", "scissors", "Dividir no cursor", "S"], ["duplicate", "copy", "Duplicar", "Ctrl+D"],
       ["delete", "trash-2", "Apagar", "Delete"], ["ripple-delete", "trash-2", "Apagar e fechar o espaço", "Shift+Delete"], ["detach-audio", "audio-lines", "Separar o áudio"], "-",
       ["select-all", "list", "Selecionar todos os clipes", "Ctrl+A"], ["deselect", "x", "Desmarcar", "Esc"], "-", ["shortcuts", "keyboard", "Atalhos do teclado"]]],
-    ["Inserir", [["import", "import", "Mídia do computador...", "Ctrl+I"], ["add-text", "type", "Texto / legenda", "T"], ["add-color", "square", "Cor sólida"], "-",
+    ["Inserir", [["import", "import", "Mídia do computador...", "Ctrl+I"], ["add-text", "type", "Texto / legenda", "T"], ["captions", "text-cursor-input", "Legenda pronta (.srt, .vtt)..."], ["add-color", "square", "Cor sólida"], "-",
       ["add-vtrack", "film", "Faixa de vídeo"], ["add-atrack", "music", "Faixa de áudio"]]],
     ["Projeto", [["project-settings", "settings", "Formato e quadros..."], ["export", "download", "Exportar vídeo...", "Ctrl+E"]]],
     ["Exibir", [["tl-zoom-in", "zoom-in", "Aproximar a linha do tempo", "+"], ["tl-zoom-out", "zoom-out", "Afastar a linha do tempo", "-"], ["tl-fit", "maximize", "Ver tudo", "Shift+Z"], "-",
@@ -402,6 +421,11 @@
     const n = await importFiles([info]);
     if (!n) return;
     const m = PV.P().media.find((x) => x.path && x.path.toLowerCase() === info.path.toLowerCase());
+    if (m && info.captions && info.captions.length) {
+      const c = PV.P().clips.find((x) => x.media === m.id && x.type === "video") || PV.edit("Adicionar clipe", () => PV.ops.addClip(m));
+      addCaptions(info.captions, c);
+      return;
+    }
     // projeto vazio: já vai para a linha do tempo
     if (m && first) PV.edit("Adicionar clipe", () => { const c = PV.ops.addClip(m); S.selected.clear(); S.selected.add(c.id); });
     PV.toast(`"${info.title || info.name}" chegou do ${info.from || "Central"}`, "ok");
