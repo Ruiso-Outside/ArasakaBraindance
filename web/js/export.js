@@ -60,7 +60,7 @@ PV.exporter = (() => {
     const audioClips = P.clips.filter((c) => PV.hasAudio(c) && !c.muted && !(PV.track(c.track) || {}).muted && (c.volume ?? 1) > 0);
 
     const ext = format === "webm" ? "webm" : "mp4";
-    const target = await PV.call("export-begin", { suggested: `${P.name || "video"}.${ext}`, ext, path: path || (dir ? `${dir}\\${(P.name || "video").replace(/[\\/:*?"<>|]/g, "_")}.${ext}` : null) });
+    const target = await PV.call("export-begin", { suggested: `${P.name || "video"}.${ext}`, ext, path, auto: !path && !!dir });
     if (!target) return null;
     let ok = false;
     const feeders = new Map(), afeeders = new Map(), images = new Map();

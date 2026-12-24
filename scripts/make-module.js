@@ -13,7 +13,7 @@ fs.mkdirSync(path.join(stage, "icons"), { recursive: true });
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "module", "module.json"), "utf8"));
 manifest.version = pkg.version;
 fs.writeFileSync(path.join(stage, "module.json"), JSON.stringify(manifest, null, 2));
-fs.copyFileSync(path.join(root, "module", "backend.js"), path.join(stage, "backend.js"));
+for (const f of ["backend.js", "safe-file.js"]) fs.copyFileSync(path.join(root, "module", f), path.join(stage, f));
 fs.cpSync(path.join(root, "web"), path.join(stage, "web"), { recursive: true });
 // traduções (o Hub aplica na tela e nos avisos); source.jsonl e config.json ficam de fora
 fs.cpSync(path.join(root, "i18n"), path.join(stage, "i18n"), { recursive: true, filter: (src) => !/\.jsonl$|config\.json$/.test(src) });

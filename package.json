@@ -8,7 +8,6 @@
   "scripts": {
     "vendor": "node scripts/vendor.js",
     "icons": "node scripts/make-icons.js",
-    "icon": "node scripts/run-electron.js scripts/make-icon.js",
     "module": "node scripts/make-module.js"
   },
   "devDependencies": {
