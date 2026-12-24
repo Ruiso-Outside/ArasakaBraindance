@@ -36,6 +36,7 @@ exports.activate = (ctx) => {
   const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
   let recent = readJson(RECENT_FILE, []);
   const videosDir = () => path.join(userDir("Videos"), "Piphin Vídeo");
+  const freshPath = (dir, name, ext) => { let f = path.join(dir, `${name}.${ext}`); for (let i = 2; fs.existsSync(f); i++) f = path.join(dir, `${name} (${i}).${ext}`); return f; };
   const remember = (file) => {
     recent = [file, ...recent.filter((f) => f.toLowerCase() !== file.toLowerCase())].slice(0, 12);
     try { fs.writeFileSync(RECENT_FILE, JSON.stringify(recent, null, 1)); } catch { /* sem disco */ }
@@ -125,13 +126,17 @@ exports.activate = (ctx) => {
     const list = await ctx.host.openDialog({ title: "Abrir projeto", properties: ["openFile"], filters: [{ name: "Projeto do Vídeo", extensions: ["pvid"] }] });
     return list && list[0] ? openProject(list[0]) : null;
   });
-  async function openProject(file) {
-    const project = JSON.parse(fs.readFileSync(file, "utf8"));
-    if (!project || project.schema !== 1) throw new Error("Projeto do Vídeo inválido");
-    // cada mídia ganha um endereço novo; as que sumiram ficam marcadas para a pessoa localizar
+  // cada mídia ganha um endereço novo; as que sumiram ficam marcadas para a pessoa localizar
+  async function relink(project) {
     for (const m of project.media || []) {
       try { Object.assign(m, await media(m.path)); m.missing = false; } catch { m.missing = true; m.url = null; }
     }
+    return project;
+  }
+  async function openProject(file) {
+    const project = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (!project || project.schema !== 1) throw new Error("Projeto do Vídeo inválido");
+    await relink(project);
     remember(file);
     return { path: file, name: path.basename(file), project };
   }
@@ -153,9 +158,21 @@ exports.activate = (ctx) => {
     return prefs;
   });
 
+  // ---------------------------------------------------------------- rascunho: o trabalho aberto fica guardado a cada mudança.
+  // Se a Central fechar, atualizar ou o PC desligar antes de salvar, a tela oferece para recuperar ao abrir de novo.
+  const DRAFT = path.join(ctx.dataDir, "rascunho.json");
+  ctx.handle("draft-save", (text) => { fs.writeFileSync(DRAFT + ".tmp", String(text)); fs.renameSync(DRAFT + ".tmp", DRAFT); return true; });
+  ctx.handle("draft-clear", () => { fs.rmSync(DRAFT, { force: true }); return true; });
+  ctx.handle("draft-load", async () => {
+    let d; try { d = JSON.parse(fs.readFileSync(DRAFT, "utf8")); } catch { return null; }
+    return d && d.project && d.project.schema === 1 ? { path: d.path || null, at: d.at, project: await relink(d.project) } : null;
+  });
+
   // ---------------------------------------------------------------- exportação (gravada em pedaços, direto no disco)
   const exports_ = new Map(); // id -> { fd, file, tmp }
-  ctx.handle("export-begin", async ({ suggested, ext, path: file }) => {
+  ctx.handle("export-begin", async ({ suggested, ext, path: file, auto }) => {
+    // a IA exportou sem dizer onde: pasta padrão, sem escrever por cima de um vídeo que já existe
+    if (!file && auto) { const n = String(suggested || "video").replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "_"); file = freshPath(videosDir(), n, ext); }
     if (!file) {
       fs.mkdirSync(videosDir(), { recursive: true });
       file = await ctx.host.saveDialog({ title: "Exportar vídeo", defaultPath: path.join(videosDir(), suggested || "video." + ext), filters: [{ name: ext.toUpperCase(), extensions: [ext] }] });
