@@ -445,7 +445,7 @@
   async function saveProject(as) {
     const r = await call("save-project", { text: projectJson(), path: as ? null : S.path, suggested: (P().name || "projeto") + ".pvid" });
     if (!r) return;
-    S.path = r.path; S.dirty = false;
+    S.path = r.path; S.dirty = false; saveDraft();
     if (P().name === "Sem título") P().name = r.name.replace(/\.pvid$/i, "");
     renderHeader();
     const loose = P().media.filter((m) => !m.path);
@@ -461,6 +461,28 @@
   async function leaveOk() {
     if (!S.dirty || !P().clips.length) return true;
     return (await confirmBox("Descartar as alterações?", "O projeto atual tem alterações que não foram salvas.", ["Descartar", "Cancelar"], true)) === 0;
+  }
+
+  // ---------------------------------------------------------------- rascunho automático
+  let draftOf = "";
+  function saveDraft() {
+    if (!S.dirty || !P().clips.length) { if (draftOf) { draftOf = ""; piphin.invoke("draft-clear"); } return; }
+    const text = projectJson();
+    if (text === draftOf) return;
+    draftOf = text;
+    piphin.invoke("draft-save", `{"at":${Date.now()},"path":${JSON.stringify(S.path)},"project":${text}}`);
+  }
+  setInterval(() => { if (S.dirty || draftOf) saveDraft(); }, 10000);
+  window.addEventListener("beforeunload", saveDraft);
+  async function offerDraft() {
+    const d = await call("draft-load").catch(() => null);
+    if (!d) return;
+    const when = new Date(d.at).toLocaleString();
+    const r = await confirmBox("Recuperar o trabalho não salvo?", `${d.project.name || "Sem título"} · ${when}`, ["Recuperar", "Descartar", "Agora não"]);
+    if (r === 1) piphin.invoke("draft-clear");
+    if (r !== 0) return;
+    await loadProject({ project: d.project, path: d.path });
+    S.dirty = true; renderHeader();
   }
 
   // ---------------------------------------------------------------- teclado
@@ -590,5 +612,6 @@
     PV.preview.seek(0);
     PV.emit("zoom");
     piphin.invoke("ui-ready");
+    await offerDraft();
   })();
 })();
