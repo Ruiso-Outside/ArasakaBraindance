@@ -7,6 +7,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { readJson, writeJson, writeFile } = require("./safe-file");
 
 // Pastas do usuário: no Linux seguem o idioma do sistema (~/Imagens, ~/Músicas...) pelo user-dirs.dirs.
 // Se a pasta em inglês já existe (sistema em inglês ou dados de antes), continua nela.
@@ -33,13 +34,12 @@ const KIND = (ext) => (/^(mp4|m4v|mov|webm|mkv|avi)$/.test(ext) ? "video" : /^(m
 exports.activate = (ctx) => {
   const RECENT_FILE = path.join(ctx.dataDir, "recent.json");
   const PREFS_FILE = path.join(ctx.dataDir, "prefs.json");
-  const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
   let recent = readJson(RECENT_FILE, []);
   const videosDir = () => path.join(userDir("Videos"), "Piphin Vídeo");
   const freshPath = (dir, name, ext) => { let f = path.join(dir, `${name}.${ext}`); for (let i = 2; fs.existsSync(f); i++) f = path.join(dir, `${name} (${i}).${ext}`); return f; };
   const remember = (file) => {
     recent = [file, ...recent.filter((f) => f.toLowerCase() !== file.toLowerCase())].slice(0, 12);
-    try { fs.writeFileSync(RECENT_FILE, JSON.stringify(recent, null, 1)); } catch { /* sem disco */ }
+    try { writeJson(RECENT_FILE, recent, 1); } catch { /* sem disco */ }
   };
 
   // ---------------------------------------------------------------- servidor de mídia
@@ -65,8 +65,9 @@ exports.activate = (ctx) => {
     }
     head["Content-Length"] = end - start + 1;
     res.writeHead(code, head);
-    if (req.method === "HEAD") return res.end();
+    if (req.method === "HEAD" || start > end) return res.end();
     const s = fs.createReadStream(file, { start, end });
+    s.on("error", () => res.destroy());
     s.pipe(res);
     res.on("close", () => s.destroy());
   });
@@ -147,14 +148,14 @@ exports.activate = (ctx) => {
       file = await ctx.host.saveDialog({ title: "Salvar projeto", defaultPath: path.join(videosDir(), suggested || "projeto.pvid"), filters: [{ name: "Projeto do Vídeo", extensions: ["pvid"] }] });
       if (!file) return null;
     }
-    fs.writeFileSync(file, text);
+    writeFile(file, text);
     remember(file);
     return { path: file, name: path.basename(file) };
   });
   ctx.handle("recent", () => recent.filter((f) => fs.existsSync(f)).map((f) => ({ path: f, name: path.basename(f), dir: path.dirname(f) })));
   ctx.handle("prefs", (patch) => {
     let prefs = readJson(PREFS_FILE, {});
-    if (patch) { prefs = { ...prefs, ...patch }; fs.writeFileSync(PREFS_FILE, JSON.stringify(prefs, null, 1)); }
+    if (patch) { prefs = { ...prefs, ...patch }; writeJson(PREFS_FILE, prefs, 1); }
     return prefs;
   });
 
